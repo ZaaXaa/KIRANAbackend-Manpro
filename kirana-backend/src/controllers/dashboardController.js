@@ -1,24 +1,26 @@
-const bookingService = require('../services/bookingService');
+const { Event, Booking, Ticket } = require('../models');
 const { response } = require('../utils/response');
 
-exports.create = async (req, res, next) => {
+exports.getStats = async (req, res, next) => {
   try {
-    const { event_id, quantity } = req.body;
-    const data = await bookingService.createBooking(req.user.id, event_id, quantity);
-    return response(res, 201, true, 'Booking berhasil dibuat', data);
-  } catch (err) { next(err); }
-};
+    const [events, totalBookings, checkedInToday] = await Promise.all([
+      Event.findAll(),
+      Booking.count(),
+      Ticket.count({ where: { is_checked_in: true } }).catch(() => 0),
+    ]);
 
-exports.myBookings = async (req, res, next) => {
-  try {
-    const data = await bookingService.getUserBookings(req.user.id);
-    return response(res, 200, true, 'Daftar booking saya', data);
-  } catch (err) { next(err); }
-};
+    const totalEvents = events.length;
+    const totalQuota = events.reduce((sum, ev) => sum + (Number(ev.quota) || 0), 0);
+    const occupancyRate = totalQuota > 0 ? Math.min(100, Math.round((totalBookings / totalQuota) * 100)) : 0;
 
-exports.checkIn = async (req, res, next) => {
-  try {
-    const data = await bookingService.checkIn(req.body.qr_token);
-    return response(res, 200, true, 'Check-in berhasil', data);
-  } catch (err) { next(err); }
+    return response(res, 200, true, 'Statistik dashboard berhasil diambil', {
+      totalEvents,
+      totalParticipants: totalBookings,
+      occupancyRate,
+      checkedInToday,
+      clusters: [],
+    });
+  } catch (err) {
+    next(err);
+  }
 };

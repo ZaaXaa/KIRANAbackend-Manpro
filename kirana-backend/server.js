@@ -12,7 +12,7 @@ async function startServer() {
 
     // Sinkronisasi model (hanya di development, production pakai migration)
     if (process.env.NODE_ENV === 'development') {
-      // await sequelize.sync({ alter: true }); // Uncomment kalau mau auto-sync
+      await sequelize.sync({ alter: true }); // Uncomment kalau mau auto-sync
       console.log('🔄 Model database siap');
     }
 

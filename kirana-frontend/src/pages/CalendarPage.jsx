@@ -1,0 +1,88 @@
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Calendar as CalendarIcon, MapPin, ArrowRight } from 'lucide-react';
+import { fetchEvents } from '../services/api';
+import { formatDateID, formatRupiah } from '../data/mockData';
+
+export default function CalendarPage() {
+  const [events, setEvents] = useState([]);
+
+  useEffect(() => {
+    fetchEvents().then((res) => {
+      const sorted = [...res.data].sort((a, b) => new Date(a.date) - new Date(b.date));
+      setEvents(sorted);
+    });
+  }, []);
+
+  const grouped = events.reduce((acc, ev) => {
+    const d = new Date(ev.date);
+    const label = Number.isNaN(d.getTime())
+      ? 'Jadwal Lainnya'
+      : new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(d);
+    if (!acc[label]) acc[label] = [];
+    acc[label].push(ev);
+    return acc;
+  }, {});
+
+  return (
+    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
+      <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-600">
+        <CalendarIcon className="h-4 w-4" /> Agenda Tahunan
+      </div>
+      <h1 className="mt-1 text-3xl font-extrabold text-slate-900">Kalender Event Kabupaten ABC</h1>
+      <p className="mt-2 text-sm text-slate-600">
+        Ringkasan jadwal seluruh kegiatan pariwisata, budaya, dan ekonomi kreatif secara kronologis.
+      </p>
+
+      <div className="mt-8 space-y-10">
+        {Object.entries(grouped).map(([month, items]) => (
+          <section key={month}>
+            <h2 className="mb-4 inline-flex rounded-full bg-brand-50 px-4 py-1.5 text-sm font-bold text-brand-700">
+              {month}
+            </h2>
+            <div className="space-y-3">
+              {items.map((ev) => (
+                <Link
+                  key={ev.id}
+                  to={`/events/${ev.id}`}
+                  className="card flex flex-col justify-between gap-4 p-5 transition hover:border-brand-300 hover:shadow-md sm:flex-row sm:items-center"
+                >
+                  <div className="flex items-start gap-4">
+                    <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl bg-brand-600 text-white">
+                      <span className="text-lg font-extrabold leading-none">
+                        {Number.isNaN(new Date(ev.date).getTime()) ? '—' : new Date(ev.date).getDate()}
+                      </span>
+                      <span className="mt-0.5 text-[10px] font-semibold uppercase">
+                        {Number.isNaN(new Date(ev.date).getTime())
+                          ? 'TBA'
+                          : new Intl.DateTimeFormat('id-ID', { month: 'short' }).format(new Date(ev.date))}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[11px] font-bold uppercase tracking-wide text-accent-600">
+                        {ev.category}
+                      </span>
+                      <h3 className="text-base font-bold text-slate-900">{ev.title}</h3>
+                      <p className="mt-1 flex flex-wrap items-center gap-3 text-xs text-slate-500">
+                        <span>{formatDateID(ev.date)}</span>
+                        <span className="flex items-center gap-1">
+                          <MapPin className="h-3.5 w-3.5" /> {ev.location}
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-4 sm:justify-end">
+                    <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700">
+                      {formatRupiah(ev.price)}
+                    </span>
+                    <ArrowRight className="h-4 w-4 text-brand-600" />
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}

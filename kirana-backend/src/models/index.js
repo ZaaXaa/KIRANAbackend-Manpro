@@ -21,4 +21,8 @@ module.exports = {
   Event,
   Booking,
   Ticket,
+  user: User,
+  event: Event,
+  booking: Booking,
+  ticket: Ticket,
 };
