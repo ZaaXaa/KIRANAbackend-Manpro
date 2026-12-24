@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   AlertCircle,
   Plus,
+  Pencil,
   Trash2,
   X,
 } from 'lucide-react';
@@ -16,6 +17,7 @@ import {
   fetchDashboardStats,
   fetchEvents,
   createEvent,
+  updateEvent,
   deleteEvent,
   submitCheckIn,
 } from '../services/api';
@@ -30,6 +32,7 @@ export default function DashboardPage() {
   const [checking, setChecking] = useState(false);
 
   const [showAddForm, setShowAddForm] = useState(false);
+  const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState({
     title: '',
     category: 'Budaya & Seni',
@@ -68,27 +71,55 @@ export default function DashboardPage() {
     loadData();
   };
 
+  const handleEditEvent = (ev) => {
+    setEditingId(ev.id);
+    setFormError('');
+    setFormSuccess('');
+    setForm({
+      title: ev.title || '',
+      category: ev.category || 'Budaya & Seni',
+      date: (ev.date || ev.start_date || '2027-06-20').slice(0, 10),
+      time: ev.time || '09:00 - 17:00 WIB',
+      location: ev.location || 'Alun-Alun Kabupaten ABC',
+      price: ev.price ?? 0,
+      quota: ev.quota ?? 200,
+      image_url: ev.image_url || ev.image || '',
+      description: ev.description || '',
+    });
+    setShowAddForm(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleCreateEvent = async (e) => {
     e.preventDefault();
     setSaving(true);
     setFormError('');
     setFormSuccess('');
-    const res = await createEvent({
+    const payload = {
       ...form,
       price: Number(form.price) || 0,
       quota: Number(form.quota) || 100,
-    });
+    };
+    const res = editingId
+      ? await updateEvent(editingId, payload)
+      : await createEvent(payload);
     setSaving(false);
     if (res.ok === false) {
       setFormError(res.error);
       return;
     }
-    setEvents((prev) => [res.data, ...prev]);
-    setFormSuccess(
-      res.source === 'api'
-        ? 'Event berhasil disimpan ke database.'
-        : 'Event ditambahkan (mode demo).'
-    );
+    if (editingId) {
+      setEvents((prev) => prev.map((ev) => (ev.id === editingId ? { ...ev, ...res.data } : ev)));
+      setFormSuccess('Event berhasil diperbarui.');
+    } else {
+      setEvents((prev) => [res.data, ...prev]);
+      setFormSuccess(
+        res.source === 'api'
+          ? 'Event berhasil disimpan ke database.'
+          : 'Event ditambahkan (mode demo).'
+      );
+    }
+    setEditingId(null);
     setShowAddForm(false);
     setForm({
       title: '',
@@ -103,13 +134,42 @@ export default function DashboardPage() {
     });
   };
 
-  const handleDeleteEvent = async (id) => {
-    await deleteEvent(id);
-    setEvents((prev) => prev.filter((ev) => ev.id !== id));
+  const [toast, setToast] = useState(null);
+
+  const showToast = (message, type = 'success') => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 3000);
+  };
+
+  const handleDeleteEvent = async (ev) => {
+    if (!window.confirm(`Yakin ingin menghapus event "${ev.title}"?`)) return;
+    const res = await deleteEvent(ev.id);
+    if (res.ok === false) {
+      showToast(res.error || 'Gagal menghapus event.', 'error');
+      return;
+    }
+    setEvents((prev) => prev.filter((item) => item.id !== ev.id));
+    showToast('Event berhasil dihapus.');
   };
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      {toast && (
+        <div
+          className={`fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold shadow-lg ${
+            toast.type === 'error'
+              ? 'bg-rose-600 text-white'
+              : 'bg-emerald-600 text-white'
+          }`}
+        >
+          {toast.type === 'error' ? (
+            <AlertCircle className="h-4 w-4" />
+          ) : (
+            <CheckCircle2 className="h-4 w-4" />
+          )}
+          {toast.message}
+        </div>
+      )}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-600">
@@ -435,14 +495,24 @@ export default function DashboardPage() {
                       </span>
                     </td>
                     <td className="px-6 py-3.5 text-right">
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteEvent(ev.id)}
-                        className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
-                        title="Hapus event"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => handleEditEvent(ev)}
+                          className="rounded-lg p-1.5 text-slate-400 transition hover:bg-brand-50 hover:text-brand-600"
+                          title="Edit event"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteEvent(ev)}
+                          className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
+                          title="Hapus event"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 );

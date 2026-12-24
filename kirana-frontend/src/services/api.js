@@ -156,6 +156,30 @@ export async function createEvent(payload) {
   }
 }
 
+export async function updateEvent(id, payload) {
+  const apiPayload = {
+    title: payload.title,
+    description: payload.description || '',
+    location: payload.location,
+    start_date: payload.start_date || payload.date || new Date().toISOString(),
+    end_date: payload.end_date || payload.date || new Date().toISOString(),
+    price: Number(payload.price) || 0,
+    quota: Number(payload.quota) || 100,
+    category: payload.category || '',
+    ...(payload.image_url ? { image_url: payload.image_url } : {}),
+  };
+  try {
+    await api.put(`/events/${id}`, apiPayload);
+    return {
+      ok: true,
+      data: normalizeEvent({ id, ...apiPayload }),
+      source: 'api',
+    };
+  } catch (err) {
+    return { ok: false, error: extractError(err, 'Gagal memperbarui event.'), source: 'api' };
+  }
+}
+
 export async function deleteEvent(id) {
   try {
     await api.delete(`/events/${id}`);
