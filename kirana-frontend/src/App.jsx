@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
@@ -10,8 +10,17 @@ import VenuesPage from './pages/VenuesPage';
 import MyBookingsPage from './pages/MyBookingsPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
-import DashboardPage from './pages/DashboardPage';
 import { useAuth } from './context/AuthContext';
+
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+
+function ProtectedRoute({ children }) {
+  const { isAuthenticated } = useAuth();
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+  return children;
+}
 
 function ProtectedAdminRoute({ children }) {
   const { user, isAuthenticated } = useAuth();
@@ -29,24 +38,39 @@ export default function App() {
     <div className="flex min-h-screen flex-col">
       <Navbar />
       <main className="flex-1">
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/events" element={<EventsPage />} />
-          <Route path="/events/:id" element={<EventDetailPage />} />
-          <Route path="/calendar" element={<CalendarPage />} />
-          <Route path="/venues" element={<VenuesPage />} />
-          <Route path="/my-bookings" element={<MyBookingsPage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-          <Route
-            path="/dashboard"
-            element={
-              <ProtectedAdminRoute>
-                <DashboardPage />
-              </ProtectedAdminRoute>
-            }
-          />
-        </Routes>
+        <Suspense
+          fallback={
+            <div className="mx-auto max-w-5xl px-4 py-16 text-center text-sm text-slate-500">
+              Memuat halaman...
+            </div>
+          }
+        >
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/events" element={<EventsPage />} />
+            <Route path="/events/:id" element={<EventDetailPage />} />
+            <Route path="/calendar" element={<CalendarPage />} />
+            <Route path="/venues" element={<VenuesPage />} />
+            <Route
+              path="/my-bookings"
+              element={
+                <ProtectedRoute>
+                  <MyBookingsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route
+              path="/dashboard"
+              element={
+                <ProtectedAdminRoute>
+                  <DashboardPage />
+                </ProtectedAdminRoute>
+              }
+            />
+          </Routes>
+        </Suspense>
       </main>
       <Footer />
     </div>

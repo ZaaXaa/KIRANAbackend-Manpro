@@ -11,6 +11,7 @@ export default function RegisterPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [interest, setInterest] = useState('Budaya & Seni');
+  const [consentPdp, setConsentPdp] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -104,7 +105,21 @@ export default function RegisterPage() {
             </select>
           </div>
 
-          <button type="submit" disabled={loading} className="btn-primary w-full py-3">
+          <label className="flex items-start gap-2.5 rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-600">
+            <input
+              type="checkbox"
+              checked={consentPdp}
+              onChange={(e) => setConsentPdp(e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
+              required
+            />
+            <span>
+              Saya menyetujui pengelolaan data pribadi oleh KIRANA sesuai ketentuan pelindungan data
+              pribadi (<strong>UU No. 27 Tahun 2022</strong>).
+            </span>
+          </label>
+
+          <button type="submit" disabled={loading || !consentPdp} className="btn-primary w-full py-3">
             <UserPlus className="h-4 w-4" />
             {loading ? 'Mendaftarkan...' : 'Buat Akun'}
           </button>

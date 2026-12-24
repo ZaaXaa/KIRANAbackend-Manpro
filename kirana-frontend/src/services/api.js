@@ -19,6 +19,21 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+api.interceptors.response.use(
+  (res) => res,
+  (err) => {
+    if (err?.response?.status === 401) {
+      const path = window.location.pathname;
+      localStorage.removeItem('kirana_token');
+      localStorage.removeItem('kirana_user');
+      if (path !== '/login' && path !== '/register') {
+        window.location.href = '/login';
+      }
+    }
+    return Promise.reject(err);
+  }
+);
+
 function extractError(err, fallbackMsg = 'Terjadi kesalahan saat menghubungi server backend.') {
   return err?.response?.data?.message || err?.message || fallbackMsg;
 }
