@@ -87,9 +87,28 @@ export async function fetchRecommendations(preferredCategory = '') {
   }
 }
 
+function normalizeBooking(b) {
+  if (!b) return b;
+  const firstTicket = Array.isArray(b.tickets) ? b.tickets[0] : null;
+  return {
+    ...b,
+    eventTitle: b.eventTitle || b.event?.title || 'Event KIRANA',
+    eventDate: b.eventDate || b.event?.start_date || '',
+    location: b.location || b.event?.location || 'Kabupaten ABC',
+    totalPrice: Number(b.totalPrice ?? b.total_price ?? 0),
+    qrCode: b.qrCode || firstTicket?.qr_token || `KRN-${b.id}`,
+    checkedIn: Boolean(b.checkedIn ?? firstTicket?.is_used),
+    attendeeName: b.attendeeName || 'Peserta KIRANA',
+  };
+}
+
 export async function createBooking(payload) {
   try {
-    const res = await api.post('/bookings', payload);
+    const apiPayload = {
+      event_id: Number(payload.event_id ?? payload.eventId),
+      quantity: Number(payload.quantity) || 1,
+    };
+    const res = await api.post('/bookings', apiPayload);
     return { ok: true, data: res.data?.data || res.data, source: 'api' };
   } catch (err) {
     return { ok: false, error: extractError(err, 'Gagal memesan tiket.'), source: 'api' };
@@ -99,7 +118,12 @@ export async function createBooking(payload) {
 export async function fetchMyBookings() {
   try {
     const res = await api.get('/bookings/my');
-    return { ok: true, data: res.data?.data || res.data || [], source: 'api' };
+    const list = res.data?.data || res.data || [];
+    return {
+      ok: true,
+      data: Array.isArray(list) ? list.map(normalizeBooking) : [],
+      source: 'api',
+    };
   } catch (err) {
     return { ok: false, data: [], error: extractError(err, 'Gagal memuat tiket Anda.'), source: 'api' };
   }
@@ -107,7 +131,7 @@ export async function fetchMyBookings() {
 
 export async function submitCheckIn(qrCode) {
   try {
-    const res = await api.post('/bookings/check-in', { qrCode });
+    const res = await api.post('/bookings/check-in', { qr_token: qrCode });
     return { ok: true, data: res.data, source: 'api' };
   } catch (err) {
     return {
