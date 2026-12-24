@@ -45,7 +45,11 @@ const checkIn = async (qrToken) => {
 
   const now = new Date();
   const ev = tkt.booking.event;
-  if (now < new Date(ev.start_date) || now > new Date(ev.end_date)) {
+  const start = new Date(ev.start_date);
+  start.setHours(0, 0, 0, 0);
+  const end = new Date(ev.end_date);
+  end.setHours(23, 59, 59, 999);
+  if (now < start || now > end) {
     throw new Error('Check-in hanya dapat dilakukan pada waktu event berlangsung');
   }
 
@@ -56,8 +60,8 @@ const checkIn = async (qrToken) => {
   return { ticket_id: tkt.id, event_title: ev.title, checked_in_at: tkt.checked_in_at };
 };
 
-const getUserBookings = (userId) =>
-  Booking.findAll({
+const getUserBookings = async (userId) => {
+  const bookings = await Booking.findAll({
     where: { user_id: userId },
     include: [
       { model: Event, as: 'event' },
@@ -65,5 +69,18 @@ const getUserBookings = (userId) =>
     ],
     order: [['createdAt', 'DESC']],
   });
+  return Promise.all(
+    bookings.map(async (b) => {
+      const json = b.toJSON();
+      json.tickets = await Promise.all(
+        (json.tickets || []).map(async (tkt) => ({
+          ...tkt,
+          qr_data_url: await QRCode.toDataURL(tkt.qr_token, { width: 220, margin: 1 }),
+        }))
+      );
+      return json;
+    })
+  );
+};
 
 module.exports = { createBooking, checkIn, getUserBookings };

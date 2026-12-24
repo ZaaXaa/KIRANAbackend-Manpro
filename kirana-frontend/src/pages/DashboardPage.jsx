@@ -12,7 +12,9 @@ import {
   Pencil,
   Trash2,
   X,
+  Camera,
 } from 'lucide-react';
+import QRScanner from '../components/QRScanner';
 import {
   fetchDashboardStats,
   fetchEvents,
@@ -30,14 +32,15 @@ export default function DashboardPage() {
   const [qrInput, setQrInput] = useState('');
   const [checkInResult, setCheckInResult] = useState(null);
   const [checking, setChecking] = useState(false);
+  const [showScanner, setShowScanner] = useState(false);
 
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState({
     title: '',
     category: 'Budaya & Seni',
-    date: '2027-06-20',
-    time: '09:00 - 17:00 WIB',
+    start_date: '2027-06-20T09:00',
+    end_date: '2027-06-20T17:00',
     location: 'Alun-Alun Kabupaten ABC',
     price: 0,
     quota: 200,
@@ -75,11 +78,18 @@ export default function DashboardPage() {
     setEditingId(ev.id);
     setFormError('');
     setFormSuccess('');
+    const toLocalInput = (val, fallback) => {
+      if (!val) return fallback;
+      const d = new Date(val);
+      if (Number.isNaN(d.getTime())) return fallback;
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    };
     setForm({
       title: ev.title || '',
       category: ev.category || 'Budaya & Seni',
-      date: (ev.date || ev.start_date || '2027-06-20').slice(0, 10),
-      time: ev.time || '09:00 - 17:00 WIB',
+      start_date: toLocalInput(ev.start_date || ev.date, '2027-06-20T09:00'),
+      end_date: toLocalInput(ev.end_date || ev.start_date || ev.date, '2027-06-20T17:00'),
       location: ev.location || 'Alun-Alun Kabupaten ABC',
       price: ev.price ?? 0,
       quota: ev.quota ?? 200,
@@ -124,8 +134,8 @@ export default function DashboardPage() {
     setForm({
       title: '',
       category: 'Budaya & Seni',
-      date: '2027-06-20',
-      time: '09:00 - 17:00 WIB',
+      start_date: '2027-06-20T09:00',
+      end_date: '2027-06-20T17:00',
       location: 'Alun-Alun Kabupaten ABC',
       price: 0,
       quota: 200,
@@ -243,21 +253,25 @@ export default function DashboardPage() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">Tanggal</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Mulai (Tanggal & Jam)
+            </label>
             <input
-              type="date"
-              value={form.date}
-              onChange={(e) => setForm({ ...form, date: e.target.value })}
+              type="datetime-local"
+              value={form.start_date}
+              onChange={(e) => setForm({ ...form, start_date: e.target.value })}
               className="input-field"
               required
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">Waktu</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Selesai (Tanggal & Jam)
+            </label>
             <input
-              type="text"
-              value={form.time}
-              onChange={(e) => setForm({ ...form, time: e.target.value })}
+              type="datetime-local"
+              value={form.end_date}
+              onChange={(e) => setForm({ ...form, end_date: e.target.value })}
               className="input-field"
               required
             />
@@ -429,10 +443,36 @@ export default function DashboardPage() {
               className="input-field font-mono uppercase"
               required
             />
-            <button type="submit" disabled={checking} className="btn-primary w-full">
-              {checking ? 'Memvalidasi...' : 'Validasi Check-in'}
-            </button>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="submit" disabled={checking} className="btn-primary w-full">
+                {checking ? 'Validasi...' : 'Validasi'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowScanner((prev) => !prev)}
+                className="btn-secondary w-full"
+              >
+                <Camera className="h-4 w-4" />
+                {showScanner ? 'Tutup' : 'Scan Kamera'}
+              </button>
+            </div>
           </form>
+
+          {showScanner && (
+            <QRScanner
+              onClose={() => setShowScanner(false)}
+              onScan={async (code) => {
+                setShowScanner(false);
+                setQrInput(code);
+                setChecking(true);
+                const res = await submitCheckIn(code.trim());
+                setCheckInResult(res.data);
+                setChecking(false);
+                setQrInput('');
+                loadData();
+              }}
+            />
+          )}
 
           {checkInResult && (
             <div
@@ -465,7 +505,8 @@ export default function DashboardPage() {
                 <th className="px-6 py-3">Event</th>
                 <th className="px-6 py-3">Kategori</th>
                 <th className="px-6 py-3">Tanggal</th>
-                <th className="px-6 py-3">Peserta</th>
+                <th className="px-6 py-3">Hadir (Check-in)</th>
+                <th className="px-6 py-3">Kuota Tersedia</th>
                 <th className="px-6 py-3">Status</th>
                 <th className="px-6 py-3 text-right">Aksi</th>
               </tr>
@@ -473,25 +514,36 @@ export default function DashboardPage() {
             <tbody className="divide-y divide-slate-100">
               {events.map((ev) => {
                 const registered = ev.registered || 0;
+                const checkedIn = ev.checked_in || 0;
                 const quota = ev.quota || 1;
-                const pct = Math.round((registered / quota) * 100);
+                const available = Math.max(0, quota - registered);
+                const pct = Math.round((checkedIn / quota) * 100);
                 return (
                   <tr key={ev.id} className="hover:bg-slate-50/70">
                     <td className="px-6 py-3.5 font-semibold text-slate-900">{ev.title}</td>
                     <td className="px-6 py-3.5 text-slate-600">{ev.category}</td>
                     <td className="px-6 py-3.5 text-slate-600">{formatDateID(ev.date)}</td>
+                    <td className="px-6 py-3.5 font-semibold text-brand-700">
+                      {checkedIn} / {quota} ({pct}%)
+                    </td>
                     <td className="px-6 py-3.5 text-slate-700">
-                      {registered} / {quota} ({pct}%)
+                      {available} tersisa
                     </td>
                     <td className="px-6 py-3.5">
                       <span
                         className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                          pct >= 85
-                            ? 'bg-accent-100 text-accent-700'
-                            : 'bg-emerald-100 text-emerald-700'
+                          available === 0
+                            ? 'bg-rose-100 text-rose-700'
+                            : pct >= 85 || registered / quota >= 0.85
+                              ? 'bg-accent-100 text-accent-700'
+                              : 'bg-emerald-100 text-emerald-700'
                         }`}
                       >
-                        {pct >= 85 ? 'Hampir Penuh' : 'Dibuka'}
+                        {available === 0
+                          ? 'Penuh'
+                          : pct >= 85 || registered / quota >= 0.85
+                            ? 'Hampir Penuh'
+                            : 'Dibuka'}
                       </span>
                     </td>
                     <td className="px-6 py-3.5 text-right">

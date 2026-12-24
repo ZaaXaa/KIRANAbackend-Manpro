@@ -9,9 +9,11 @@ export default function Footer() {
         <div className="grid gap-8 md:grid-cols-3">
           <div>
             <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 text-white">
-                <Compass className="h-5 w-5" />
-              </div>
+              <img
+                src="/brand/kirana-icon.svg"
+                alt="Logo KIRANA"
+                className="h-9 w-9 rounded-xl"
+              />
               <div>
                 <p className="font-extrabold text-slate-900">KIRANA</p>
                 <p className="text-xs text-slate-500">Katalog Informasi Ragam Acara Nusantara</p>

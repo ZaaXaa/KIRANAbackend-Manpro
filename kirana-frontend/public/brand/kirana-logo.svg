@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 64" fill="none">
+  <defs>
+    <linearGradient id="kiranaBgFull" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1f5553"/>
+      <stop offset="100%" stop-color="#2e837e"/>
+    </linearGradient>
+    <linearGradient id="kiranaGoldFull" x1="16" y1="12" x2="48" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fdb964"/>
+      <stop offset="100%" stop-color="#f57c0f"/>
+    </linearGradient>
+  </defs>
+  <!-- Icon mark -->
+  <rect x="0" y="0" width="64" height="64" rx="16" fill="url(#kiranaBgFull)"/>
+  <path d="M32 10L37.5 26.5L54 32L37.5 37.5L32 54L26.5 37.5L10 32L26.5 26.5L32 10Z" fill="url(#kiranaGoldFull)"/>
+  <circle cx="32" cy="32" r="6" fill="#ffffff"/>
+  <circle cx="32" cy="32" r="2.5" fill="#1f5553"/>
+  <!-- Wordmark -->
+  <text x="80" y="34" font-family="Plus Jakarta Sans, system-ui, -apple-system, sans-serif" font-size="28" font-weight="800" letter-spacing="1.5" fill="#0f172a">KIRANA</text>
+  <text x="81" y="51" font-family="Plus Jakarta Sans, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" letter-spacing="0.4" fill="#64748b">Katalog Ragam Acara Nusantara</text>
+</svg>

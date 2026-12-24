@@ -44,9 +44,19 @@ export async function fetchEventById(id) {
 
 function normalizeEvent(ev) {
   if (!ev) return ev;
+  const formatTimeRange = (s, e) => {
+    const d1 = s ? new Date(s) : null;
+    const d2 = e ? new Date(e) : null;
+    if (!d1 || Number.isNaN(d1.getTime())) return '09:00 - 17:00 WIB';
+    const opts = { hour: '2-digit', minute: '2-digit' };
+    const t1 = d1.toLocaleTimeString('id-ID', opts);
+    const t2 = d2 && !Number.isNaN(d2.getTime()) ? d2.toLocaleTimeString('id-ID', opts) : '';
+    return t2 && t2 !== t1 ? `${t1} - ${t2} WIB` : '09:00 - 17:00 WIB';
+  };
   return {
     ...ev,
     date: ev.date || ev.start_date || '',
+    time: ev.time || formatTimeRange(ev.start_date, ev.end_date),
     image:
       ev.image ||
       ev.image_url ||
@@ -54,6 +64,7 @@ function normalizeEvent(ev) {
     price: Number(ev.price ?? 0),
     quota: Number(ev.quota ?? 100),
     registered: Number(ev.registered ?? 0),
+    checked_in: Number(ev.checked_in ?? 0),
   };
 }
 
@@ -97,6 +108,7 @@ function normalizeBooking(b) {
     location: b.location || b.event?.location || 'Kabupaten ABC',
     totalPrice: Number(b.totalPrice ?? b.total_price ?? 0),
     qrCode: b.qrCode || firstTicket?.qr_token || `KRN-${b.id}`,
+    qrDataUrl: b.qrDataUrl || firstTicket?.qr_data_url || '',
     checkedIn: Boolean(b.checkedIn ?? firstTicket?.is_used),
     attendeeName: b.attendeeName || 'Peserta KIRANA',
   };

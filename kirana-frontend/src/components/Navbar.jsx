@@ -34,9 +34,11 @@ export default function Navbar() {
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link to="/" className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 text-white shadow-sm">
-            <Compass className="h-5 w-5" />
-          </div>
+          <img
+            src="/brand/kirana-icon.svg"
+            alt="Logo KIRANA"
+            className="h-9 w-9 rounded-xl shadow-sm"
+          />
           <div className="leading-tight">
             <span className="block text-base font-extrabold tracking-tight text-slate-900">
               KIRANA

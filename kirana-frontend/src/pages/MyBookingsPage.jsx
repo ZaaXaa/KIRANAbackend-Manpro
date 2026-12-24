@@ -87,7 +87,20 @@ export default function MyBookingsPage() {
               </div>
 
               <div className="shrink-0">
-                <QRCodeDisplay value={b.qrCode} size={112} />
+                {b.qrDataUrl ? (
+                  <div className="inline-flex flex-col items-center rounded-xl border border-slate-200 bg-white p-3">
+                    <img
+                      src={b.qrDataUrl}
+                      alt={`QR ${b.qrCode}`}
+                      className="h-32 w-32 object-contain"
+                    />
+                    <span className="mt-2 font-mono text-[11px] font-bold tracking-wider text-slate-700">
+                      {b.qrCode}
+                    </span>
+                  </div>
+                ) : (
+                  <QRCodeDisplay value={b.qrCode} size={112} />
+                )}
               </div>
             </div>
           ))}

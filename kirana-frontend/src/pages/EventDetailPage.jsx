@@ -42,15 +42,15 @@ export default function EventDetailPage() {
     }
     setSubmitting(true);
     setFeedback('');
-    await createBooking(
-      {
-        eventId: event.id,
-        quantity,
-        attendeeName: attendeeName.trim(),
-      },
-      event
-    );
+    const res = await createBooking({
+      event_id: event.id,
+      quantity,
+    });
     setSubmitting(false);
+    if (!res.ok) {
+      setFeedback(res.error || 'Gagal memesan tiket. Pastikan Anda sudah login.');
+      return;
+    }
     navigate('/my-bookings', { state: { booked: event.title } });
   };
 

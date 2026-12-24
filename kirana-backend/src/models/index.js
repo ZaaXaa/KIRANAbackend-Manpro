@@ -1,3 +1,4 @@
+const sequelize = require('../config/database');
 const User = require('./User');
 const Event = require('./Event');
 const Booking = require('./Booking');
@@ -17,6 +18,7 @@ Booking.hasMany(Ticket, { foreignKey: 'booking_id', as: 'tickets' });
 Ticket.belongsTo(Booking, { foreignKey: 'booking_id', as: 'booking' });
 
 module.exports = {
+  sequelize,
   User,
   Event,
   Booking,

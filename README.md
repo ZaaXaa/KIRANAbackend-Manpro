@@ -105,3 +105,17 @@ Endpoint `/auth/register` secara default hanya mengizinkan role `peserta` atau `
 | | `GET` | `/bookings/my` | Daftar tiket milik pengguna |
 | | `POST` | `/bookings/check-in` | Validasi QR Code (`penyelenggara` / `admin`) |
 | **Dashboard** | `GET` | `/dashboard/stats` | Statistik dashboard (`penyelenggara` / `admin`) |
+
+---
+
+## 5. Catatan Perubahan & Perbaikan Backend untuk Integrasi
+
+Berikut perubahan yang dilakukan pada `kirana-backend` agar terintegrasi penuh dengan `kirana-frontend`:
+
+- **`src/app.js`**: memasang seluruh route dari `src/routes/index.js` ke `/api/v1` serta middleware `helmet`, `morgan`, dan global `errorHandler`.
+- **`src/models/index.js`**: mengekspor instance `sequelize` agar transaksi pemesanan tiket di `bookingService.js` berjalan tanpa error.
+- **`src/services/bookingService.js`**:
+  - Memperbaiki pengecekan rentang tanggal check-in (`00:00:00` pada `start_date` hingga `23:59:59` pada `end_date`) agar check-in valid di hari berlangsungnya event.
+  - Menyertakan `qr_data_url` (gambar PNG QR Code asli dari `qrcode`) pada `getUserBookings()` sehingga tiket di halaman `/my-bookings` dapat di-scan kamera.
+- **`src/services/eventService.js`**: menyertakan field realtime `registered` (total tiket terjual) dan `checked_in` (total tiket sudah check-in) pada `getAll()` dan `getById()`.
+- **`src/controllers/dashboardController.js`**: memperbaiki query jumlah check-in dari `is_checked_in: true` menjadi `is_used: true` sesuai kolom tabel `tickets`, dan menghitung `totalParticipants` dari `Booking.sum('quantity')`.
