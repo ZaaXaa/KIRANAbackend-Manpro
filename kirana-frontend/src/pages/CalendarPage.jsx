@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Calendar as CalendarIcon, MapPin, ArrowRight, Search } from 'lucide-react';
+import { Calendar as CalendarIcon, MapPin, ArrowRight, Search, RotateCcw } from 'lucide-react';
 import { fetchEvents } from '../services/api';
 import { CATEGORIES, formatDateID, formatRupiah } from '../data/mockData';
 
@@ -8,6 +8,7 @@ export default function CalendarPage() {
   const [events, setEvents] = useState([]);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('Semua');
+  const [selectedDate, setSelectedDate] = useState('');
 
   useEffect(() => {
     fetchEvents().then((res) => {
@@ -18,12 +19,13 @@ export default function CalendarPage() {
 
   const filtered = events.filter((ev) => {
     const matchCat = category === 'Semua' || ev.category === category;
+    const matchDate = !selectedDate || String(ev.date || '').slice(0, 10) === selectedDate;
     const q = query.trim().toLowerCase();
     const matchQ =
       !q ||
       (ev.title || '').toLowerCase().includes(q) ||
       (ev.location || '').toLowerCase().includes(q);
-    return matchCat && matchQ;
+    return matchCat && matchDate && matchQ;
   });
 
   const grouped = filtered.reduce((acc, ev) => {
@@ -48,7 +50,7 @@ export default function CalendarPage() {
 
       {/* Search & Filter */}
       <div className="card mt-6 grid gap-3 p-4 sm:grid-cols-12">
-        <div className="relative sm:col-span-8">
+        <div className="relative sm:col-span-5">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
@@ -58,7 +60,7 @@ export default function CalendarPage() {
             className="input-field pl-10"
           />
         </div>
-        <div className="sm:col-span-4">
+        <div className="sm:col-span-3">
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
@@ -71,6 +73,27 @@ export default function CalendarPage() {
             ))}
           </select>
         </div>
+        <div className="sm:col-span-3">
+          <input
+            type="date"
+            value={selectedDate}
+            onChange={(e) => setSelectedDate(e.target.value)}
+            className="input-field"
+            title="Filter berdasarkan tanggal"
+          />
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            setQuery('');
+            setCategory('Semua');
+            setSelectedDate('');
+          }}
+          className="btn-secondary !px-3 sm:col-span-1"
+          title="Reset filter"
+        >
+          <RotateCcw className="h-4 w-4" />
+        </button>
       </div>
 
       <div className="mt-8 space-y-10">
